@@ -6,11 +6,11 @@ from email.mime.text import MIMEText
 from tools.google_auth import get_gmail_service
 
 SENDER_EMAIL = os.getenv('SENDER_EMAIL', '')
-WEBSITE_URL = os.getenv('WEBSITE_URL', 'https://ninaiagency.com')
+WEBSITE_URL = os.getenv('WEBSITE_URL', 'https://ninaiagency.com/')
 
 SENDER_NAME = 'Ishan Pattnaik'
 SENDER_TITLE = 'Chief Growth Strategist'
-SENDER_ORG = 'NINAI Builds'
+SENDER_ORG = 'NINAI Agency'
 
 
 def _raw(msg: MIMEMultipart) -> dict:
@@ -39,12 +39,12 @@ def send_followup_email(
     if note:
         overview = (
             f"Based on our conversation about {note}, "
-            f"in our session we'll map out exactly how NINAI Builds can help you move forward. "
+            f"in our session we'll map out exactly how NINAI Agency can help you move forward. "
             f"You'll leave with total clarity on what's possible and a concrete next step."
         )
     else:
         overview = (
-            "In our session, we'll dig into your goals and walk through exactly how NINAI Builds "
+            "In our session, we'll dig into your goals and walk through exactly how NINAI Agency "
             "can help you get there. You'll leave with a clear picture of what's possible and a concrete next step."
         )
 
