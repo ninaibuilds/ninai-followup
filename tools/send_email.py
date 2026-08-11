@@ -6,7 +6,7 @@ from email.mime.text import MIMEText
 from tools.google_auth import get_gmail_service
 
 SENDER_EMAIL = os.getenv('SENDER_EMAIL', '')
-WEBSITE_URL = os.getenv('WEBSITE_URL', 'https://ninaiagencyandconsulting.netlify.app/')
+WEBSITE_URL = os.getenv('WEBSITE_URL', 'https://ninaiagency.com')
 
 SENDER_NAME = 'Ishan Pattnaik'
 SENDER_TITLE = 'Chief Growth Strategist'

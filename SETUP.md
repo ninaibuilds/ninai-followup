@@ -44,7 +44,7 @@ cp .env.example .env
 Edit `.env`:
 ```
 SENDER_EMAIL=your.gmail@gmail.com        # the Gmail account you just set up
-WEBSITE_URL=https://ninaiagencyandconsulting.netlify.app/
+WEBSITE_URL=https://ninaiagency.com
 TIMEZONE=America/New_York                # adjust to your timezone
 ```
 

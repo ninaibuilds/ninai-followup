@@ -44,7 +44,7 @@ After a discovery call, generate a unique Google Meet link for the scheduled mee
 ## Configuration (`.env` for local dev; same keys as env vars on the host for deployed use)
 ```
 SENDER_EMAIL=your.gmail@gmail.com
-WEBSITE_URL=https://ninaiagencyandconsulting.netlify.app/
+WEBSITE_URL=https://ninaiagency.com
 TIMEZONE=America/New_York
 ```
 
