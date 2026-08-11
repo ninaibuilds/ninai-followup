@@ -10,7 +10,7 @@ WEBSITE_URL = os.getenv('WEBSITE_URL', 'https://ninaiagency.com/')
 
 SENDER_NAME = 'Ishan Pattnaik'
 SENDER_TITLE = 'Chief Growth Strategist'
-SENDER_ORG = 'NINAI Agency'
+SENDER_ORG = 'NIN AI Agency and Consulting'
 
 
 def _raw(msg: MIMEMultipart) -> dict:
@@ -39,12 +39,12 @@ def send_followup_email(
     if note:
         overview = (
             f"Based on our conversation about {note}, "
-            f"in our session we'll map out exactly how NINAI Agency can help you move forward. "
+            f"in our session we'll map out exactly how NIN AI Agency and Consulting can help you move forward. "
             f"You'll leave with total clarity on what's possible and a concrete next step."
         )
     else:
         overview = (
-            "In our session, we'll dig into your goals and walk through exactly how NINAI Agency "
+            "In our session, we'll dig into your goals and walk through exactly how NIN AI Agency and Consulting "
             "can help you get there. You'll leave with a clear picture of what's possible and a concrete next step."
         )
 
