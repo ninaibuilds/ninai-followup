@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from tools.create_meet_event import create_meet_event
 from tools.reminders import check_and_send_reminders
+from tools.team_invite import send_team_invite
 from tools.send_email import send_followup_email
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
@@ -72,6 +73,11 @@ def submit():
         reminder_dt = result['reminder_at']
 
         send_followup_email(client_name, client_email, meeting_dt, meet_link, note)
+
+        try:
+            send_team_invite(result['event'])
+        except Exception:
+            logging.exception('Team invite failed (booking itself succeeded)')
 
         return jsonify({
             'success': True,

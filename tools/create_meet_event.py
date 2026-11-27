@@ -68,4 +68,5 @@ def create_meet_event(client_name: str, client_email: str, meeting_dt: datetime)
         'event_id': created['id'],
         'meet_link': meet_link,
         'reminder_at': reminder_dt,
+        'event': created,
     }
