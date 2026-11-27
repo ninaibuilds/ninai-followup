@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from tools.google_auth import get_calendar_service
 from tools.send_email import send_reminder_email
+from tools.team import add_team_to_event
 
 
 def check_and_send_reminders() -> int:
@@ -19,6 +20,11 @@ def check_and_send_reminders() -> int:
     ).execute()
 
     for event in result.get('items', []):
+        try:
+            add_team_to_event(service, event)
+        except Exception:
+            logging.exception('Could not add team to event %s', event.get('id'))
+
         props = event.get('extendedProperties', {}).get('private', {})
 
         if props.get('reminder_sent') == 'true':

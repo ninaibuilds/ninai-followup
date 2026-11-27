@@ -3,6 +3,7 @@ import uuid
 from datetime import datetime, timedelta
 
 from tools.google_auth import get_calendar_service
+from tools.team import get_team_emails
 
 TIMEZONE = os.getenv('TIMEZONE', 'Europe/London')
 
@@ -29,7 +30,7 @@ def create_meet_event(client_name: str, client_email: str, meeting_dt: datetime)
         'summary': f'Meeting with {client_name}',
         'start': {'dateTime': meeting_dt.isoformat(), 'timeZone': TIMEZONE},
         'end': {'dateTime': (meeting_dt + timedelta(hours=1)).isoformat(), 'timeZone': TIMEZONE},
-        'attendees': [{'email': client_email}],
+        'attendees': [{'email': client_email}] + [{'email': e} for e in get_team_emails(exclude=client_email)],
         'conferenceData': {
             'createRequest': {
                 'requestId': str(uuid.uuid4()),

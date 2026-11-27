@@ -4,6 +4,7 @@ from datetime import datetime
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from tools.google_auth import get_gmail_service
+from tools.team import get_team_emails
 
 SENDER_EMAIL = os.getenv('SENDER_EMAIL', '')
 WEBSITE_URL = os.getenv('WEBSITE_URL', 'https://ninaiagency.com/')
@@ -22,6 +23,9 @@ def _build_msg(subject: str, to: str, body: str) -> MIMEMultipart:
     msg['Subject'] = subject
     msg['From'] = f'{SENDER_NAME} <{SENDER_EMAIL}>'
     msg['To'] = to
+    cc = get_team_emails(exclude=to)
+    if cc:
+        msg['Cc'] = ', '.join(cc)
     msg.attach(MIMEText(body, 'plain'))
     return msg
 
