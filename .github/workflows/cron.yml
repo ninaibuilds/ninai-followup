@@ -11,5 +11,6 @@ jobs:
     steps:
       - name: Check reminders
         run: |
-          curl -s --max-time 30 \
+          # Render's free tier sleeps; a cold start takes ~30s, so allow plenty of time and retry.
+          curl -sS --fail --max-time 120 --retry 2 --retry-delay 15 --retry-all-errors \
             "https://ninai-followup.onrender.com/cron?secret=${{ secrets.CRON_SECRET }}"
