@@ -2,6 +2,7 @@ import os
 import uuid
 from datetime import datetime, timedelta
 
+from tools.clock import now_local
 from tools.google_auth import get_calendar_service
 from tools.team import get_team_emails
 
@@ -9,7 +10,7 @@ TIMEZONE = os.getenv('TIMEZONE', 'Europe/London')
 
 
 def _reminder_time(meeting_dt: datetime) -> datetime | None:
-    now = datetime.now()
+    now = now_local()
     delta = meeting_dt - now
     if delta >= timedelta(hours=24):
         reminder = (meeting_dt - timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)

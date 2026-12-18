@@ -1,6 +1,8 @@
 import logging
 import os
 import sys
+import threading
+import time
 from datetime import datetime
 from functools import wraps
 
@@ -92,12 +94,50 @@ def submit():
         return jsonify({'success': False, 'error': str(e), 'detail': tb}), 500
 
 
+_reminder_lock = threading.Lock()
+_status = {'last_run': None, 'last_sent': 0, 'last_failed': 0, 'last_error': None}
+
+
+def run_reminders() -> dict:
+    """Check for due reminders. Safe to call from the scheduler and /cron at the same time."""
+    with _reminder_lock:
+        try:
+            result = check_and_send_reminders()
+            _status.update(last_sent=result['sent'], last_failed=len(result['failed']), last_error=None)
+            return result
+        except Exception as e:
+            logging.exception('Reminder run failed')
+            _status['last_error'] = f'{type(e).__name__}: {e}'
+            raise
+        finally:
+            _status['last_run'] = datetime.now().isoformat(timespec='seconds')
+
+
+def _scheduler():
+    # The host stays awake now, so check every minute instead of waiting to be pinged.
+    while True:
+        time.sleep(60)
+        try:
+            run_reminders()
+        except Exception:
+            pass  # already logged; try again next minute
+
+
+if __name__ != '__main__':  # under gunicorn; not when run by hand for local testing
+    threading.Thread(target=_scheduler, daemon=True, name='reminders').start()
+
+
+@app.route('/health')
+def health():
+    return jsonify(_status)
+
+
 @app.route('/cron')
 def cron():
     if CRON_SECRET and request.args.get('secret') != CRON_SECRET:
         return jsonify({'error': 'Unauthorized'}), 401
-    sent = check_and_send_reminders()
-    return jsonify({'sent': sent})
+    result = run_reminders()
+    return jsonify({'sent': result['sent'], 'failed': len(result['failed'])})
 
 
 if __name__ == '__main__':

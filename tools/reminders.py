@@ -1,21 +1,35 @@
 import logging
 from datetime import datetime, timedelta, timezone
 
+from tools.clock import now_local
 from tools.google_auth import get_calendar_service
 from tools.send_email import send_reminder_email
 from tools.team import add_team_to_event
 from tools.team_invite import send_team_invite
 
+RETRY_AFTER = timedelta(minutes=5)
+_next_try: dict[str, datetime] = {}
 
-def check_and_send_reminders() -> int:
+
+def _set_sent(service, event: dict, value: str) -> None:
+    event.setdefault('extendedProperties', {}).setdefault('private', {})['reminder_sent'] = value
+    service.events().update(calendarId='primary', eventId=event['id'], body=event).execute()
+
+
+def check_and_send_reminders() -> dict:
+    """Send every reminder that is due. One bad event never stops the others.
+
+    Returns {'sent': n, 'failed': [event ids]}.
+    """
     service = get_calendar_service()
-    now = datetime.now()
-    sent = 0
+    now = now_local()
+    now_utc = datetime.now(timezone.utc)
+    sent, failed = 0, []
 
     result = service.events().list(
         calendarId='primary',
-        timeMin=(now - timedelta(hours=2)).isoformat() + 'Z',
-        timeMax=(now + timedelta(days=8)).isoformat() + 'Z',
+        timeMin=(now_utc - timedelta(hours=2)).isoformat(),
+        timeMax=(now_utc + timedelta(days=8)).isoformat(),
         privateExtendedProperty='ninai_app=true',
         singleEvents=True,
     ).execute()
@@ -29,39 +43,43 @@ def check_and_send_reminders() -> int:
             logging.exception('Could not add team to event %s', event.get('id'))
 
         props = event.get('extendedProperties', {}).get('private', {})
-
         if props.get('reminder_sent') == 'true':
             continue
 
         reminder_at_str = props.get('reminder_at', '')
-        if not reminder_at_str:
+        if not reminder_at_str or datetime.fromisoformat(reminder_at_str) > now:
             continue
 
-        reminder_at = datetime.fromisoformat(reminder_at_str)
-        if reminder_at > now:
+        meeting_local = props.get('meeting_local', '')
+        meeting_dt = datetime.fromisoformat(meeting_local) if meeting_local else None
+        if not meeting_dt or meeting_dt <= now:
+            continue  # a reminder after the meeting has started is no use
+
+        if _next_try.get(event['id'], now) > now:
             continue
 
         client_name = props.get('client_name', '')
         client_email = props.get('client_email', '')
-        meeting_local = props.get('meeting_local', '')
+        meet_link = next(
+            (ep['uri'] for ep in event.get('conferenceData', {}).get('entryPoints', []) if ep.get('entryPointType') == 'video'),
+            None,
+        )
+        if not (client_email and meet_link):
+            continue
 
-        meet_link = None
-        for ep in event.get('conferenceData', {}).get('entryPoints', []):
-            if ep.get('entryPointType') == 'video':
-                meet_link = ep['uri']
-                break
-
-        meeting_dt = datetime.fromisoformat(meeting_local) if meeting_local else None
-
-        if client_email and meeting_dt and meet_link:
-            send_reminder_email(client_name, client_email, meeting_dt, meet_link)
-            event.setdefault('extendedProperties', {}).setdefault('private', {})['reminder_sent'] = 'true'
-            service.events().update(
-                calendarId='primary',
-                eventId=event['id'],
-                body=event,
-            ).execute()
-            logging.info(f'Reminder sent to {client_email}')
+        try:
+            # Mark it first so an overlapping run (a deploy, a manual ping) cannot send it twice.
+            _set_sent(service, event, 'true')
+            try:
+                send_reminder_email(client_name, client_email, meeting_dt, meet_link)
+            except Exception:
+                _set_sent(service, event, 'false')
+                raise
+            logging.info('Reminder sent to %s', client_email)
             sent += 1
+        except Exception:
+            logging.exception('Reminder failed for event %s', event.get('id'))
+            _next_try[event['id']] = now + RETRY_AFTER
+            failed.append(event['id'])
 
-    return sent
+    return {'sent': sent, 'failed': failed}
