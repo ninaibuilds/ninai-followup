@@ -123,8 +123,29 @@ def _scheduler():
             pass  # already logged; try again next minute
 
 
+_started_pid = None
+
+
+def start_scheduler():
+    """Start the reminder loop in this process. Safe to call repeatedly.
+
+    Threads do not survive gunicorn forking its workers, so this is called at import, after each
+    fork (gunicorn.conf.py) and on the first request, and the process id check stops duplicates.
+    """
+    global _started_pid
+    if _started_pid != os.getpid():
+        _started_pid = os.getpid()
+        threading.Thread(target=_scheduler, daemon=True, name='reminders').start()
+
+
 if __name__ != '__main__':  # under gunicorn; not when run by hand for local testing
-    threading.Thread(target=_scheduler, daemon=True, name='reminders').start()
+    start_scheduler()
+
+
+@app.before_request
+def _ensure_scheduler():
+    if __name__ != '__main__':
+        start_scheduler()
 
 
 @app.route('/health')
