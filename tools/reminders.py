@@ -60,6 +60,7 @@ def check_and_send_reminders() -> dict:
 
         client_name = props.get('client_name', '')
         client_email = props.get('client_email', '')
+        firm = props.get('firm', '')
         meet_link = next(
             (ep['uri'] for ep in event.get('conferenceData', {}).get('entryPoints', []) if ep.get('entryPointType') == 'video'),
             None,
@@ -71,7 +72,7 @@ def check_and_send_reminders() -> dict:
             # Mark it first so an overlapping run (a deploy, a manual ping) cannot send it twice.
             _set_sent(service, event, 'true')
             try:
-                send_reminder_email(client_name, client_email, meeting_dt, meet_link)
+                send_reminder_email(client_name, client_email, meeting_dt, meet_link, firm)
             except Exception:
                 _set_sent(service, event, 'false')
                 raise

@@ -59,6 +59,11 @@ def index():
     return render_template('index.html')
 
 
+@app.route('/watch')
+def watch():
+    return render_template('watch.html', website=os.getenv('WEBSITE_URL', 'https://ninaiagency.com/'))
+
+
 @app.route('/submit', methods=['POST'])
 @login_required
 def submit():
@@ -66,15 +71,15 @@ def submit():
         client_name = request.form['client_name'].strip()
         client_email = request.form['client_email'].strip()
         meeting_datetime_str = request.form['meeting_datetime']
-        note = request.form.get('note', '').strip()
+        firm = request.form.get('firm', '').strip()
 
         meeting_dt = datetime.fromisoformat(meeting_datetime_str)
 
-        result = create_meet_event(client_name, client_email, meeting_dt)
+        result = create_meet_event(client_name, client_email, meeting_dt, firm)
         meet_link = result['meet_link']
         reminder_dt = result['reminder_at']
 
-        send_followup_email(client_name, client_email, meeting_dt, meet_link, note)
+        send_followup_email(client_name, client_email, meeting_dt, meet_link, firm)
 
         try:
             send_team_invite(result['event'])

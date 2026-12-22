@@ -10,20 +10,19 @@ TIMEZONE = os.getenv('TIMEZONE', 'Europe/London')
 
 
 def _reminder_time(meeting_dt: datetime) -> datetime | None:
+    """About an hour before the call; closer to it if the call was booked late."""
     now = now_local()
     delta = meeting_dt - now
-    if delta >= timedelta(hours=24):
-        reminder = (meeting_dt - timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
-    elif delta >= timedelta(hours=2):
+    if delta >= timedelta(minutes=65):
         reminder = meeting_dt - timedelta(hours=1)
-    elif delta > timedelta(minutes=0):
-        reminder = meeting_dt - timedelta(minutes=30)
+    elif delta > timedelta(minutes=30):
+        reminder = meeting_dt - timedelta(minutes=15)
     else:
         return None
     return reminder if reminder > now else None
 
 
-def create_meet_event(client_name: str, client_email: str, meeting_dt: datetime) -> dict:
+def create_meet_event(client_name: str, client_email: str, meeting_dt: datetime, firm: str = '') -> dict:
     service = get_calendar_service()
     reminder_dt = _reminder_time(meeting_dt)
 
@@ -44,6 +43,7 @@ def create_meet_event(client_name: str, client_email: str, meeting_dt: datetime)
                 'ninai_app': 'true',
                 'client_name': client_name,
                 'client_email': client_email,
+                'firm': firm,
                 'meeting_local': meeting_dt.isoformat(),
                 'reminder_at': reminder_dt.isoformat() if reminder_dt else '',
                 'reminder_sent': 'false',

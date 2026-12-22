@@ -228,12 +228,20 @@
 <body>
   <div class="card">
     <div class="brand">NIN AI Agency and Consulting</div>
-    <h1>Send post-call follow-up</h1>
+    <h1>Send call confirmation</h1>
 
     <form id="form">
       <div class="field">
         <label for="client_name">Client first name</label>
         <input type="text" id="client_name" name="client_name" placeholder="Sarah" required autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="firm">
+          Firm / company
+          <span class="optional-tag">optional</span>
+        </label>
+        <input type="text" id="firm" name="firm" placeholder="Acme Developments" autocomplete="off" />
       </div>
 
       <div class="field">
@@ -246,15 +254,8 @@
         <input type="datetime-local" id="meeting_datetime" name="meeting_datetime" required />
       </div>
 
-      <div class="field">
-        <label for="note">
-          What did you discuss?
-          <span class="optional-tag">optional</span>
-        </label>
-        <textarea id="note" name="note" placeholder="e.g. their lead gen challenges and scaling their outbound"></textarea>
-      </div>
 
-      <button type="submit" id="submit-btn">Send follow-up email</button>
+      <button type="submit" id="submit-btn">Send confirmation email</button>
     </form>
 
     <div class="result success" id="result-success">
@@ -329,7 +330,7 @@
         resultError.style.display = 'block';
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Send follow-up email';
+        submitBtn.textContent = 'Send confirmation email';
       }
     });
 
