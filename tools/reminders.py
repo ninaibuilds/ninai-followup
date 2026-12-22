@@ -16,6 +16,32 @@ def _set_sent(service, event: dict, value: str) -> None:
     service.events().update(calendarId='primary', eventId=event['id'], body=event).execute()
 
 
+class ClaimLost(Exception):
+    """Another copy of the app (or an earlier run) got to this reminder first."""
+
+
+def _claim(service, event: dict) -> None:
+    """Mark the reminder as sent, but only if nobody else changed the event since we read it.
+
+    Google refuses the write (412) when the event's etag has moved on, so when two copies of the
+    app race for the same reminder, exactly one wins and the other skips it.
+    """
+    from googleapiclient.errors import HttpError
+    req = service.events().patch(
+        calendarId='primary',
+        eventId=event['id'],
+        body={'extendedProperties': {'private': {'reminder_sent': 'true'}}},
+        sendUpdates='none',
+    )
+    req.headers['If-Match'] = event['etag']
+    try:
+        req.execute()
+    except HttpError as e:
+        if e.resp.status == 412:
+            raise ClaimLost()
+        raise
+
+
 def check_and_send_reminders() -> dict:
     """Send every reminder that is due. One bad event never stops the others.
 
@@ -70,7 +96,7 @@ def check_and_send_reminders() -> dict:
 
         try:
             # Mark it first so an overlapping run (a deploy, a manual ping) cannot send it twice.
-            _set_sent(service, event, 'true')
+            _claim(service, event)
             try:
                 send_reminder_email(client_name, client_email, meeting_dt, meet_link, firm)
             except Exception:
@@ -78,6 +104,8 @@ def check_and_send_reminders() -> dict:
                 raise
             logging.info('Reminder sent to %s', client_email)
             sent += 1
+        except ClaimLost:
+            logging.info('Reminder for %s was claimed by another run; skipping', event.get('id'))
         except Exception:
             logging.exception('Reminder failed for event %s', event.get('id'))
             _next_try[event['id']] = now + RETRY_AFTER
