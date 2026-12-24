@@ -8,7 +8,10 @@ from tools.google_auth import get_gmail_service
 from tools.team import get_team_emails
 from tools.email_templates import build_confirmation, build_reminder, SENDER_NAME
 
-SENDER_EMAIL = os.getenv('SENDER_EMAIL', '')
+SENDER_EMAIL = os.getenv('SENDER_EMAIL', '')  # the Google account the app is signed in to
+# What clients see. Gmail only honours this once it is added under "Send mail as" in the signed-in
+# account; until then it quietly sends from SENDER_EMAIL instead. Replies always go here.
+FROM_EMAIL = os.getenv('FROM_EMAIL', 'ninaiagency@gmail.com')
 WEBSITE_URL = os.getenv('WEBSITE_URL', 'https://ninaiagency.com/')
 
 
@@ -20,7 +23,8 @@ def _raw(msg: MIMEMultipart) -> dict:
 def _build_msg(subject: str, to: str, text: str, html: str) -> MIMEMultipart:
     msg = MIMEMultipart('alternative')
     msg['Subject'] = Header(subject, 'utf-8')
-    msg['From'] = f'{SENDER_NAME} <{SENDER_EMAIL}>'
+    msg['From'] = f'{SENDER_NAME} <{FROM_EMAIL}>'
+    msg['Reply-To'] = FROM_EMAIL
     msg['To'] = to
     cc = get_team_emails(exclude=to)
     if cc:
